@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>📸 Boda — Galería de Fotos</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(160deg, #0d0520 0%, #1a0835 40%, #0a1a3a 100%);
+      color: #f0e6ff;
+      font-family: Georgia, serif;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      text-align: center;
+      padding: 24px 20px 14px;
+      border-bottom: 1px solid rgba(240,192,96,0.2);
+      background: rgba(0,0,0,0.3);
+      backdrop-filter: blur(10px);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .hearts { color: #f0c060; font-size: 13px; letter-spacing: 6px; margin-bottom: 4px; }
+    h1 {
+      font-size: 24px;
+      background: linear-gradient(135deg, #f0c060, #fff8e0, #f0c060);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin: 2px 0; letter-spacing: 1px;
+    }
+    .subtitle { font-size: 12px; color: rgba(240,192,96,0.7); letter-spacing: 3px; }
+    nav {
+      display: flex; justify-content: center; flex-wrap: wrap;
+      gap: 8px; padding: 12px 16px;
+      background: rgba(0,0,0,0.2);
+    }
+    nav button {
+      padding: 7px 14px; border-radius: 30px; cursor: pointer;
+      font-family: inherit; font-size: 13px; transition: all 0.2s;
+      border: 1px solid rgba(240,192,96,0.3);
+      background: transparent; color: rgba(240,192,96,0.6);
+    }
+    nav button.active {
+      border-color: #f0c060;
+      background: rgba(240,192,96,0.15);
+      color: #f0c060;
+    }
+    #content { flex: 1; padding: 16px; max-width: 600px; margin: 0 auto; width: 100%; }
+
+    /* GALLERY */
+    .gallery-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .gallery-count { color: rgba(240,192,96,0.6); font-size: 13px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+    .photo-card {
+      border-radius: 10px; overflow: hidden; cursor: pointer;
+      aspect-ratio: 4/3; background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(240,192,96,0.15); transition: transform 0.2s;
+    }
+    .photo-card:hover { transform: scale(1.03); }
+    .photo-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .empty-state { text-align: center; padding: 60px 20px; color: rgba(240,192,96,0.5); }
+    .empty-state .icon { font-size: 60px; margin-bottom: 16px; }
+    .empty-state h2 { font-size: 20px; margin-bottom: 8px; color: rgba(240,192,96,0.8); }
+    .empty-state p { font-size: 14px; line-height: 1.6; }
+
+    /* CAMERA */
+    .cam-wrap {
+      position: relative; border-radius: 16px; overflow: hidden;
+      background: #000; aspect-ratio: 4/3; max-width: 500px; margin: 0 auto;
+    }
+    #video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    #flash {
+      position: absolute; inset: 0; background: white;
+      opacity: 0; pointer-events: none; transition: opacity 0.3s;
+    }
+    .cam-controls { display: flex; gap: 20px; align-items: center; justify-content: center; margin-top: 16px; }
+    .shutter-btn {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: linear-gradient(135deg, #f0c060, #e8a020);
+      border: 4px solid rgba(255,255,255,0.3); cursor: pointer;
+      box-shadow: 0 0 20px rgba(240,192,96,0.5);
+      font-size: 28px; display: flex; align-items: center; justify-content: center;
+    }
+    .cam-hint { color: rgba(240,192,96,0.6); font-size: 13px; text-align: center; margin-top: 10px; }
+
+    /* QR */
+    .qr-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(240,192,96,0.2);
+      border-radius: 20px; padding: 30px;
+      max-width: 340px; margin: 0 auto; text-align: center;
+    }
+    .qr-title { font-size: 22px; margin-bottom: 8px; color: #f0c060; }
+    .qr-desc { font-size: 13px; color: rgba(240,192,96,0.6); margin-bottom: 20px; line-height: 1.5; }
+    .qr-url {
+      background: rgba(0,0,0,0.3); border-radius: 8px;
+      padding: 8px 12px; font-size: 11px; color: rgba(240,192,96,0.5);
+      word-break: break-all; font-family: monospace; margin: 16px 0;
+    }
+    .qr-tip { margin-top: 20px; font-size: 12px; color: rgba(240,192,96,0.4); }
+
+    /* SETUP */
+    .setup-wrap { max-width: 400px; margin: 0 auto; }
+    .setup-title { font-size: 20px; color: #f0c060; margin-bottom: 20px; text-align: center; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    label { font-size: 13px; color: rgba(240,192,96,0.7); }
+    input {
+      padding: 12px 16px; border-radius: 10px;
+      border: 1px solid rgba(240,192,96,0.3);
+      background: rgba(255,255,255,0.07); color: #f0e6ff;
+      font-family: inherit; font-size: 16px; outline: none; width: 100%;
+    }
+    .danger-zone { margin-top: 30px; padding-top: 16px; border-top: 1px solid rgba(240,192,96,0.1); }
+    .danger-label { color: rgba(240,192,96,0.5); font-size: 12px; margin-bottom: 12px; }
+
+    /* BUTTONS */
+    .btn {
+      padding: 10px 20px; border-radius: 30px; border: none;
+      cursor: pointer; font-family: inherit; font-size: 14px;
+      font-weight: bold; transition: all 0.2s;
+    }
+    .btn-gold { background: linear-gradient(135deg,#f0c060,#e8a020); color: #1a0835; }
+    .btn-ghost {
+      background: rgba(255,255,255,0.1); color: #f0e6ff;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .btn-danger {
+      background: transparent; color: rgba(255,150,150,0.8);
+      border: 1px solid rgba(255,80,80,0.4); width: 100%; padding: 12px;
+    }
+    .btn-full { width: 100%; padding: 14px; font-size: 16px; margin-top: 8px; }
+
+    /* LIGHTBOX */
+    #lightbox {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.92); z-index: 100;
+      flex-direction: column; align-items: center;
+      justify-content: center; padding: 20px;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img { max-width: 100%; max-height: 70vh; border-radius: 12px; object-fit: contain; }
+    .lb-actions { display: flex; gap: 12px; margin-top: 20px; }
+    .lb-date { color: rgba(240,192,96,0.4); font-size: 12px; margin-top: 10px; }
+
+    /* TOAST */
+    #toast {
+      display: none; position: fixed; bottom: 90px; left: 50%;
+      transform: translateX(-50%);
+      background: rgba(240,192,96,0.9); color: #1a0835;
+      padding: 10px 24px; border-radius: 30px; font-weight: bold;
+      font-size: 14px; z-index: 200; white-space: nowrap;
+      box-shadow: 0 4px 20px rgba(240,192,96,0.4);
+    }
+
+    footer {
+      text-align: center; padding: 12px;
+      color: rgba(240,192,96,0.25); font-size: 11px;
+      border-top: 1px solid rgba(240,192,96,0.08);
+    }
+    canvas { display: none; }
+    #qr-img { border-radius: 12px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="hearts">✦ ♡ ✦</div>
+  <h1 id="header-names">Sofia &amp; Andrés</h1>
+  <div class="subtitle" id="header-date">12 · 04 · 2026</div>
+</header>
+
+<nav>
+  <button class="active" onclick="showView('gallery')" id="nav-gallery">📸 Fotos (0)</button>
+  <button onclick="showView('camera')" id="nav-camera">📷 Cámara</button>
+  <button onclick="showView('qr')" id="nav-qr">🔲 QR</button>
+  <button onclick="showView('setup')" id="nav-setup">⚙️</button>
+</nav>
+
+<div id="content"></div>
+
+<!-- Lightbox -->
+<div id="lightbox" onclick="closeLightbox()">
+  <img id="lb-img" src="" alt="" onclick="event.stopPropagation()" />
+  <div class="lb-actions" onclick="event.stopPropagation()">
+    <button class="btn btn-gold" onclick="downloadCurrent()">⬇ Descargar</button>
+    <button class="btn btn-danger" style="width:auto;padding:10px 20px" onclick="deleteCurrent()">🗑 Eliminar</button>
+    <button class="btn btn-ghost" onclick="closeLightbox()">✕ Cerrar</button>
+  </div>
+  <div class="lb-date" id="lb-date"></div>
+</div>
+
+<div id="toast"></div>
+<canvas id="canvas"></canvas>
+<footer id="footer">✦ Con amor para Sofia &amp; Andrés ✦</footer>
+
+<script>
+// ── State ─────────────────────────────────────────────────────────────────────
+let photos = [];
+let names = { bride: "Sofia", groom: "Andrés", date: "12 · 04 · 2026" };
+let currentView = "gallery";
+let currentLightbox = null;
+let stream = null;
+let facingMode = "environment";
+
+const DB_KEY = "wedding_photos_v1";
+const NAMES_KEY = "wedding_names_v1";
+
+// ── Persist with localStorage ─────────────────────────────────────────────────
+function savePhotos() {
+  try { localStorage.setItem(DB_KEY, JSON.stringify(photos)); } catch(e) {}
+}
+function loadData() {
+  try {
+    const p = localStorage.getItem(DB_KEY);
+    if (p) photos = JSON.parse(p);
+    const n = localStorage.getItem(NAMES_KEY);
+    if (n) names = JSON.parse(n);
+  } catch(e) {}
+  updateHeader();
+}
+function saveNames() {
+  try { localStorage.setItem(NAMES_KEY, JSON.stringify(names)); } catch(e) {}
+}
+
+// ── Header ────────────────────────────────────────────────────────────────────
+function updateHeader() {
+  document.getElementById("header-names").textContent = `${names.bride} & ${names.groom}`;
+  document.getElementById("header-date").textContent = names.date;
+  document.getElementById("footer").textContent = `✦ Con amor para ${names.bride} & ${names.groom} ✦`;
+  document.getElementById("nav-gallery").textContent = `📸 Fotos (${photos.length})`;
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.style.display = "none", 3000);
+}
+
+// ── Views ─────────────────────────────────────────────────────────────────────
+function showView(view) {
+  if (currentView === "camera" && view !== "camera") stopCamera();
+  currentView = view;
+  document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+  document.getElementById("nav-" + view)?.classList.add("active");
+  renderView();
+}
+
+function renderView() {
+  const c = document.getElementById("content");
+  if (currentView === "gallery") renderGallery(c);
+  else if (currentView === "camera") renderCamera(c);
+  else if (currentView === "qr") renderQR(c);
+  else if (currentView === "setup") renderSetup(c);
+}
+
+// ── Gallery ───────────────────────────────────────────────────────────────────
+function renderGallery(c) {
+  if (photos.length === 0) {
+    c.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">📷</div>
+        <h2>¡Aún no hay fotos!</h2>
+        <p>Ve a <strong>Cámara</strong> para tomar la primera foto<br>
+        o comparte el <strong>QR</strong> con los invitados</p>
+      </div>`;
+    return;
+  }
+  c.innerHTML = `
+    <div class="gallery-header">
+      <span class="gallery-count">${photos.length} recuerdo${photos.length !== 1 ? "s" : ""}</span>
+      <button class="btn btn-gold" onclick="downloadAll()">⬇ Descargar todas</button>
+    </div>
+    <div class="grid" id="photo-grid"></div>`;
+  const grid = document.getElementById("photo-grid");
+  photos.forEach((p, i) => {
+    const div = document.createElement("div");
+    div.className = "photo-card";
+    div.onclick = () => openLightbox(i);
+    const img = document.createElement("img");
+    img.src = p.src; img.alt = "";
+    div.appendChild(img);
+    grid.appendChild(div);
+  });
+}
+
+function downloadAll() {
+  photos.forEach((p, i) => {
+    setTimeout(() => {
+      const a = document.createElement("a");
+      a.href = p.src;
+      a.download = `boda-${names.bride}-${names.groom}-${i+1}.jpg`;
+      a.click();
+    }, i * 350);
+  });
+  showToast(`Descargando ${photos.length} fotos... 📥`);
+}
+
+// ── Lightbox ──────────────────────────────────────────────────────────────────
+function openLightbox(i) {
+  currentLightbox = i;
+  const p = photos[i];
+  document.getElementById("lb-img").src = p.src;
+  document.getElementById("lb-date").textContent = new Date(p.ts).toLocaleString("es-CO");
+  document.getElementById("lightbox").classList.add("open");
+}
+function closeLightbox() {
+  document.getElementById("lightbox").classList.remove("open");
+  currentLightbox = null;
+}
+function downloadCurrent() {
+  if (currentLightbox === null) return;
+  const p = photos[currentLightbox];
+  const a = document.createElement("a");
+  a.href = p.src;
+  a.download = `boda-${names.bride}-${names.groom}-${p.id}.jpg`;
+  a.click();
+}
+function deleteCurrent() {
+  if (currentLightbox === null) return;
+  if (!confirm("¿Eliminar esta foto?")) return;
+  photos.splice(currentLightbox, 1);
+  savePhotos(); updateHeader();
+  closeLightbox();
+  renderView();
+  showToast("Foto eliminada");
+}
+
+// ── Camera ────────────────────────────────────────────────────────────────────
+function renderCamera(c) {
+  c.innerHTML = `
+    <div class="cam-wrap">
+      <video id="video" autoplay playsinline muted></video>
+      <div id="flash"></div>
+    </div>
+    <div class="cam-controls">
+      <button class="btn btn-ghost" onclick="flipCamera()">🔄 Voltear</button>
+      <button class="shutter-btn" onclick="takePhoto()">📸</button>
+      <button class="btn btn-ghost" onclick="showView('gallery')">🖼 Galería</button>
+    </div>
+    <div class="cam-hint" id="cam-hint">Iniciando cámara…</div>`;
+  startCamera();
+}
+
+async function startCamera() {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false
+    });
+    const video = document.getElementById("video");
+    if (video) {
+      video.srcObject = stream;
+      video.play();
+      const hint = document.getElementById("cam-hint");
+      if (hint) hint.style.display = "none";
+    }
+  } catch(e) {
+    const hint = document.getElementById("cam-hint");
+    if (hint) hint.textContent = "No se pudo acceder a la cámara. Permite el permiso en tu navegador.";
+  }
+}
+
+function stopCamera() {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+}
+
+function flipCamera() {
+  facingMode = facingMode === "environment" ? "user" : "environment";
+  startCamera();
+}
+
+function takePhoto() {
+  const video = document.getElementById("video");
+  const canvas = document.getElementById("canvas");
+  if (!video || !stream) { showToast("Cámara no lista aún"); return; }
+  canvas.width = video.videoWidth || 1280;
+  canvas.height = video.videoHeight || 720;
+  canvas.getContext("2d").drawImage(video, 0, 0);
+  const src = canvas.toDataURL("image/jpeg", 0.85);
+  const id = Math.random().toString(36).slice(2, 10);
+  photos.unshift({ id, src, ts: Date.now() });
+  savePhotos(); updateHeader();
+  showToast("¡Foto guardada! 💛");
+  // flash
+  const flash = document.getElementById("flash");
+  if (flash) {
+    flash.style.opacity = "1";
+    setTimeout(() => flash.style.opacity = "0", 200);
+  }
+}
+
+// ── QR ────────────────────────────────────────────────────────────────────────
+function renderQR(c) {
+  const url = window.location.href.split("?")[0];
+  const encoded = encodeURIComponent(url);
+  c.innerHTML = `
+    <div class="qr-card">
+      <div class="qr-title">📲 Compartir con invitados</div>
+      <div class="qr-desc">Los invitados escanean este código para abrir la app y subir sus fotos</div>
+      <img id="qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encoded}&bgcolor=1a0a2e&color=f0c060&margin=10" width="200" height="200" alt="QR Code" />
+      <div class="qr-url">${url}</div>
+      <button class="btn btn-gold" onclick="copyLink('${url}')">📋 Copiar link</button>
+      <div class="qr-tip">💡 Imprime este QR y colócalo en las mesas del salón</div>
+    </div>`;
+}
+
+function copyLink(url) {
+  navigator.clipboard?.writeText(url).then(() => showToast("¡Link copiado! 🔗"))
+    .catch(() => showToast("Copia el link manualmente"));
+}
+
+// ── Setup ─────────────────────────────────────────────────────────────────────
+function renderSetup(c) {
+  c.innerHTML = `
+    <div class="setup-wrap">
+      <div class="setup-title">💍 Personalizar boda</div>
+      <div class="field">
+        <label>Nombre de la novia</label>
+        <input id="inp-bride" value="${names.bride}" placeholder="Nombre de la novia" />
+      </div>
+      <div class="field">
+        <label>Nombre del novio</label>
+        <input id="inp-groom" value="${names.groom}" placeholder="Nombre del novio" />
+      </div>
+      <div class="field">
+        <label>Fecha de la boda</label>
+        <input id="inp-date" value="${names.date}" placeholder="12 · 04 · 2026" />
+      </div>
+      <button class="btn btn-gold btn-full" onclick="saveNamesUI()">💾 Guardar</button>
+      ${photos.length > 0 ? `
+      <div class="danger-zone">
+        <div class="danger-label">Zona de peligro</div>
+        <button class="btn btn-danger" onclick="clearAllPhotos()">🗑 Borrar todas las fotos (${photos.length})</button>
+      </div>` : ""}
+    </div>`;
+}
+
+function saveNamesUI() {
+  names.bride = document.getElementById("inp-bride").value || names.bride;
+  names.groom = document.getElementById("inp-groom").value || names.groom;
+  names.date  = document.getElementById("inp-date").value  || names.date;
+  saveNames(); updateHeader();
+  showToast("¡Nombres guardados! 💍");
+  showView("gallery");
+}
+
+function clearAllPhotos() {
+  if (!confirm(`¿Eliminar las ${photos.length} fotos? Esta acción no se puede deshacer.`)) return;
+  photos = []; savePhotos(); updateHeader();
+  showToast("Galería eliminada");
+  renderView();
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+loadData();
+renderView();
+</script>
+</body>
+</html>
